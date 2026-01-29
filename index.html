@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cerim Rune Tracker (222) - K75 Trader Edition</title>
+    <style>
+        :root {
+            --bg: #0a0a0c; --card: #16161a; --accent: #c5a059;
+            --util: #3b66cf; --equip: #cf3b3b; --text: #e0e0e0;
+            --border: #2a2a2e; --owned: #2d5a27;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { text-align: center; border-bottom: 2px solid var(--accent); padding-bottom: 20px; margin-bottom: 30px; }
+        h1 { color: var(--accent); text-transform: uppercase; letter-spacing: 3px; }
+        .view-banner { display:none; background: #3b3bcf; color: white; text-align: center; padding: 10px; margin-bottom: 20px; border-radius: 8px; font-weight: bold; }
+        .controls { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; position: sticky; top: 10px; z-index: 100; background: rgba(10, 10, 12, 0.95); padding: 15px; border: 1px solid var(--border); border-radius: 8px; }
+        input, select, button { background: var(--card); border: 1px solid var(--border); color: white; padding: 12px; border-radius: 6px; }
+        button { cursor: pointer; background: var(--accent); color: black; font-weight: bold; border: none; transition: 0.2s; }
+        .stats { display: flex; justify-content: space-between; margin-bottom: 15px; color: var(--accent); font-weight: bold; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; }
+        .card { background: var(--card); border: 1px solid var(--border); padding: 15px; border-radius: 10px; transition: 0.2s; position: relative; }
+        .card.owned { border-color: var(--owned); background: #111d12; opacity: 0.6; }
+        .type-badge { font-size: 0.6rem; padding: 4px 10px; border-radius: 4px; float: right; text-transform: uppercase; font-weight: bold; }
+        .badge-util { background: var(--util); }
+        .badge-equip { background: var(--equip); }
+        footer { margin-top: 60px; text-align: center; font-size: 0.8em; color: #555; border-top: 1px solid #222; padding: 30px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="viewBanner" class="view-banner">VIEWING SHARED COLLECTION (READ-ONLY) <a href="?" style="color:white; margin-left:20px;">[Exit to My List]</a></div>
+    <header><h1>Cerim Rune Tracker</h1><p>Full 222 Database • Updated Jan 2026</p></header>
+    <div class="controls" id="controlBar">
+        <input type="text" id="search" placeholder="Search 222 runes...">
+        <select id="typeFilter">
+            <option value="all">All Runes (222)</option>
+            <option value="utility">Utility (22)</option>
+            <option value="equipment">Equipment (200)</option>
+        </select>
+        <button onclick="copyTradeList()">Copy Missing List</button>
+        <button onclick="shareLink()" id="shareButton" style="background: #2d5a27; color: white;">Share My Collection</button>
+    </div>
+    <div class="stats"><span id="statsText">Owned: 0 / 222</span></div>
+    <div class="grid" id="grid"></div>
+    <footer>This Website Was Created By K75 • 2026 Build</footer>
+</div>
+<script>
+    const runes = [
+        // UTILITY (22)
+        {n:"Blink",t:"utility"},{n:"Channel",t:"utility"},{n:"Cold Enchantment",t:"utility"},{n:"Cold Resistance",t:"utility"},{n:"Damage Surge",t:"utility"},{n:"Electric Enchantment",t:"utility"},{n:"Electric Resistance",t:"utility"},{n:"Focus Halo",t:"utility"},{n:"Heal",t:"utility"},{n:"Heal Aura",t:"utility"},{n:"Heat Enchantment",t:"utility"},{n:"Heat Resistance",t:"utility"},{n:"Illuminate",t:"utility"},{n:"Plague Enchantment",t:"utility"},{n:"Plague Resistance",t:"utility"},{n:"Poise Shield",t:"utility"},{n:"Pulse of Health",t:"utility"},{n:"Repair",t:"utility"},{n:"Return",t:"utility"},{n:"Scream",t:"utility"},{n:"Stamina Wellspring",t:"utility"},{n:"Thorns",t:"utility"},
+        // EQUIPMENT (200)
+        {n:"Advancing Flurry",t:"equipment"},{n:"Air Dodge",t:"equipment"},{n:"Armageddon",t:"equipment"},{n:"Arrowstorm",t:"equipment"},{n:"Balance Smash",t:"equipment"},{n:"Bare Knuckle",t:"equipment"},{n:"Berserk Flurry",t:"equipment"},{n:"Berserk Slam",t:"equipment"},{n:"Berserk Strike",t:"equipment"},{n:"Blazing Rupture",t:"equipment"},{n:"Breaker Thrust",t:"equipment"},{n:"Breakrush",t:"equipment"},{n:"Breakstep",t:"equipment"},{n:"Brutal Reprise",t:"equipment"},{n:"Buster Rift",t:"equipment"},{n:"Chain Lightning",t:"equipment"},{n:"Charge Strike",t:"equipment"},{n:"Charged Bolt",t:"equipment"},{n:"Circular",t:"equipment"},{n:"Cold Sling",t:"equipment"},{n:"Cone Shot",t:"equipment"},{n:"Converging Flame",t:"equipment"},{n:"Crosscut",t:"equipment"},{n:"Crush",t:"equipment"},{n:"Crushing Flurry",t:"equipment"},{n:"Crushing Quad",t:"equipment"},{n:"Crushing Slam",t:"equipment"},{n:"Crushing Triple",t:"equipment"},{n:"Crushing Uppercut",t:"equipment"},{n:"Cyclone Kick",t:"equipment"},{n:"Cyclone Swipe",t:"equipment"},{n:"Dashing Stab",t:"equipment"},{n:"Dodge Slamdown",t:"equipment"},{n:"Double Crush",t:"equipment"},{n:"Double Spin",t:"equipment"},{n:"Double Take",t:"equipment"},{n:"Dragonfly Kick",t:"equipment"},{n:"Drive Break",t:"equipment"},{n:"Drone Trap",t:"equipment"},{n:"Dropkick",t:"equipment"},{n:"Dual Breaker",t:"equipment"},{n:"Dual Flurry",t:"equipment"},{n:"Dual Slash",t:"equipment"},{n:"Eruption",t:"equipment"},{n:"Evasive Pierce",t:"equipment"},{n:"Evasive Shot",t:"equipment"},{n:"Evasive Strike",t:"equipment"},{n:"Evasive Swing",t:"equipment"},{n:"Fierce Dash",t:"equipment"},{n:"Fire Arrow",t:"equipment"},{n:"Fire Blast",t:"equipment"},{n:"Fire Burst",t:"equipment"},{n:"Fire Dart",t:"equipment"},{n:"Fire Dash",t:"equipment"},{n:"Fire Flurry",t:"equipment"},{n:"Fire Nova",t:"equipment"},{n:"Fire Slam",t:"equipment"},{n:"Fire Swipe",t:"equipment"},{n:"Fire Throw",t:"equipment"},{n:"Fire Walk",t:"equipment"},{n:"Fire Wall",t:"equipment"},{n:"Fire Wave",t:"equipment"},{n:"Fire Whirl",t:"equipment"},{n:"Fire Whirlwind",t:"equipment"},{n:"Fireball",t:"equipment"},{n:"Firefall",t:"equipment"},{n:"Flame Sweep",t:"equipment"},{n:"Flipkick Burst",t:"equipment"},{n:"Frenzied Cleave",t:"equipment"},{n:"Frigid Arc",t:"equipment"},{n:"Frontflip Kick",t:"equipment"},{n:"Frost Dash",t:"equipment"},{n:"Frost Needles",t:"equipment"},{n:"Frost Nova",t:"equipment"},{n:"Frost Step",t:"equipment"},{n:"Frost Stream",t:"equipment"},{n:"Frost Strike",t:"equipment"},{n:"Glacial Spike",t:"equipment"},{n:"Glideburst",t:"equipment"},{n:"Ground Slam",t:"equipment"},{n:"Gyro Slash",t:"equipment"},{n:"Hail",t:"equipment"},{n:"Hellfire",t:"equipment"},{n:"Homing Frost",t:"equipment"},{n:"Ice Arrow",t:"equipment"},{n:"Ice Dart",t:"equipment"},{n:"Ice Ram",t:"equipment"},{n:"Ice Sweep",t:"equipment"},{n:"Ice Throw",t:"equipment"},{n:"Ice Whirl",t:"equipment"},{n:"Icebolt",t:"equipment"},{n:"Inferno",t:"equipment"},{n:"Juggle Strike",t:"equipment"},{n:"Jump Cut",t:"equipment"},{n:"Kick Slash",t:"equipment"},{n:"Knockdown Swirl",t:"equipment"},{n:"Knockout Shot",t:"equipment"},{n:"Leap",t:"equipment"},{n:"Lightning Arrow",t:"equipment"},{n:"Lightning Assault",t:"equipment"},{n:"Lightning Barrage",t:"equipment"},{n:"Lightning Blast",t:"equipment"},{n:"Lightning Bolt",t:"equipment"},{n:"Lightning Claw",t:"equipment"},{n:"Lightning Dart",t:"equipment"},{n:"Lightning Dash",t:"equipment"},{n:"Lightning Flash",t:"equipment"},{n:"Lightning Flurry",t:"equipment"},{n:"Lightning Leap",t:"equipment"},{n:"Lightning Slam",t:"equipment"},{n:"Lightning Spin",t:"equipment"},{n:"Lightning Storm",t:"equipment"},{n:"Lightning Sweep",t:"equipment"},{n:"Lightning Throw",t:"equipment"},{n:"Lightning Whirl",t:"equipment"},{n:"Limit Break",t:"equipment"},{n:"Multi Shot",t:"equipment"},{n:"Multi Spin",t:"equipment"},{n:"Overrun",t:"equipment"},{n:"Pestilence",t:"equipment"},{n:"Pestilent Recoil",t:"equipment"},{n:"Piercing Dash",t:"equipment"},{n:"Piercing Dodge",t:"equipment"},{n:"Piercing Flurry",t:"equipment"},{n:"Piercing Spin",t:"equipment"},{n:"Plague Arrow",t:"equipment"},{n:"Plague Barrage",t:"equipment"},{n:"Plague Breath",t:"equipment"},{n:"Plague Burst",t:"equipment"},{n:"Plague Column",t:"equipment"},{n:"Plague Crush",t:"equipment"},{n:"Plague Dart",t:"equipment"},{n:"Plague Dash",t:"equipment"},{n:"Plague Explosion",t:"equipment"},{n:"Plague Launch",t:"equipment"},{n:"Plague Nova",t:"equipment"},{n:"Plague Retch",t:"equipment"},{n:"Plague Smite",t:"equipment"},{n:"Plague Splatter",t:"equipment"},{n:"Plague Strike",t:"equipment"},{n:"Plague Sweep",t:"equipment"},{n:"Plague Swirl",t:"equipment"},{n:"Plague Throw",t:"equipment"},{n:"Plague Wave",t:"equipment"},{n:"Plague Whirl",t:"equipment"},{n:"Pole Flurry",t:"equipment"},{n:"Raging Spiral",t:"equipment"},{n:"Reap",t:"equipment"},{n:"Recoil Strike",t:"equipment"},{n:"Regurgitate",t:"equipment"},{n:"Relentless Cleave",t:"equipment"},{n:"Retreating Trimshot",t:"equipment"},{n:"Rip and Tear",t:"equipment"},{n:"Rising Fang",t:"equipment"},{n:"Rotwheel",t:"equipment"},{n:"Seismic Crush",t:"equipment"},{n:"Shock Nova",t:"equipment"},{n:"Shock Strike",t:"equipment"},{n:"Skybreaker",t:"equipment"},{n:"Skyburst Volley",t:"equipment"},{n:"Skyfall Shot",t:"equipment"},{n:"Skyfall Smash",t:"equipment"},{n:"Slamdown",t:"equipment"},{n:"Slashing Dash",t:"equipment"},{n:"Slashing Dodge",t:"equipment"},{n:"Slashing Flurry",t:"equipment"},{n:"Slashing Pirouette",t:"equipment"},{n:"Slashing Spin",t:"equipment"},{n:"Spark",t:"equipment"},{n:"Spin",t:"equipment"},{n:"Spin Crush",t:"equipment"},{n:"Spin Strike",t:"equipment"},{n:"Spiral Crash",t:"equipment"},{n:"Spirit Burst",t:"equipment"},{n:"Static",t:"equipment"},{n:"Stormpiercer",t:"equipment"},{n:"Surge Slash",t:"equipment"},{n:"Swipe Kick",t:"equipment"},{n:"Taunt Strike",t:"equipment"},{n:"Tempest Kick",t:"equipment"},{n:"Throw",t:"equipment"},{n:"Throw Axe",t:"equipment"},{n:"Throw Knife",t:"equipment"},{n:"Thrust",t:"equipment"},{n:"Thunderstrike",t:"equipment"},{n:"Tornado Spin",t:"equipment"},{n:"Tornado Strike",t:"equipment"},{n:"Tremor Slam",t:"equipment"},{n:"Tremor Wave",t:"equipment"},{n:"Trinity Barrage",t:"equipment"},{n:"Triple Swipe",t:"equipment"},{n:"Turnback Kick",t:"equipment"},{n:"Twirl Dash",t:"equipment"},{n:"Twirl Spin",t:"equipment"},{n:"Wallbreaker",t:"equipment"},{n:"Whirl",t:"equipment"},{n:"Whirlstep Strike",t:"equipment"},{n:"Whirlwind",t:"equipment"},{n:"Wild Rush",t:"equipment"}
+    ].sort((a,b) => a.n.localeCompare(b.n));
+
+    // Logic to handle Shared View (Read Only)
+    const urlParams = new URLSearchParams(window.location.search);
+    const viewData = urlParams.get('view');
+    const isReadOnly = viewData !== null;
+
+    let owned = [];
+    if (isReadOnly) {
+        document.getElementById('viewBanner').style.display = 'block';
+        document.getElementById('shareButton').style.display = 'none';
+        try {
+            // Decode the shared list from the URL
+            const indices = JSON.parse(atob(viewData));
+            owned = indices.map(idx => runes[idx].n);
+        } catch(e) { alert("Invalid Share Link"); }
+    } else {
+        owned = JSON.parse(localStorage.getItem('wickedOwned_v8')) || [];
+    }
+
+    function render() {
+        const grid = document.getElementById('grid');
+        const search = document.getElementById('search').value.toLowerCase();
+        const filter = document.getElementById('typeFilter').value;
+        grid.innerHTML = '';
+        runes.filter(r => (filter === 'all' || r.t === filter) && r.n.toLowerCase().includes(search))
+        .forEach(r => {
+            const isOwned = owned.includes(r.n);
+            const el = document.createElement('div');
+            el.className = `card ${isOwned ? 'owned' : ''}`;
+            el.innerHTML = `<span class="type-badge badge-${r.t === 'utility' ? 'util' : 'equip'}">${r.t}</span>
+            <div style="font-weight:bold; margin-bottom:10px;">${r.n}</div>
+            <label style="cursor:${isReadOnly ? 'default' : 'pointer'}; display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" ${isOwned ? 'checked' : ''} ${isReadOnly ? 'disabled' : ''} onchange="toggle('${r.n}')"> Obtained</label>`;
+            grid.appendChild(el);
+        });
+        document.getElementById('statsText').innerText = `Owned: ${owned.length} / 222`;
+    }
+
+    function toggle(n) {
+        if (isReadOnly) return;
+        owned = owned.includes(n) ? owned.filter(x => x !== n) : [...owned, n];
+        localStorage.setItem('wickedOwned_v8', JSON.stringify(owned));
+        render();
+    }
+
+    function shareLink() {
+        // Encode indices of owned runes to keep URL shorter
+        const indices = owned.map(name => runes.findIndex(r => r.n === name)).filter(idx => idx !== -1);
+        const encoded = btoa(JSON.stringify(indices));
+        const url = window.location.origin + window.location.pathname + "?view=" + encoded;
+        navigator.clipboard.writeText(url);
+        alert("Share Link copied to clipboard! Others can view your collection (Read-Only).");
+    }
+
+    function copyTradeList() {
+        const missing = runes.filter(r => !owned.includes(r.n)).map(r => r.n);
+        const text = `CERIM TRADE LIST - I NEED THESE:\\n${missing.join('\\n')}\\n\\nGenerated by K75 Tracker`;
+        navigator.clipboard.writeText(text); alert("Missing list copied!");
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('typeFilter').addEventListener('change', render);
+    render();
+</script>
+</body>
+</html>
